@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Check Your Sleep Symptoms</title>
+<style>
+  :root{
+    --bg: #ffffff;
+    --accent: #1d4ed8;
+    --accent-dark: #17399e;
+    --accent-soft: #e7edfb;
+    --ink: #12204a;
+    --muted: #6b7280;
+    --card: #eef1fb;
+    --border: #c9d5f2;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0;
+    padding:0;
+    width:100%;
+    min-height:100%;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .screen{
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: max(28px, env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom)) 22px;
+    background: var(--bg);
+    transition: background .4s ease;
+  }
+
+  .brand{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin-bottom: 6px;
+  }
+
+  .brand-dot{
+    width:8px;height:8px;border-radius:50%;
+    background: var(--accent);
+  }
+
+  .brand-name{
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  h1{
+    text-align:center;
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--accent-dark);
+    margin: 6px 0 10px;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle{
+    text-align:center;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 0 auto 22px;
+    max-width: 320px;
+  }
+
+  .content-area{
+    flex: 1;
+    display:flex;
+    flex-direction:column;
+  }
+
+  #symptomsList{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    overflow: hidden;
+    max-height: 2000px;
+    opacity: 1;
+    transition: max-height .5s ease, opacity .35s ease, margin .5s ease;
+  }
+
+  #symptomsList.collapsed{
+    max-height: 0;
+    opacity: 0;
+    margin: 0;
+  }
+
+  .option{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding: 15px 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+    user-select:none;
+    transition: border-color .2s ease, background .2s ease, transform .15s ease;
+  }
+
+  .option:active{ transform: scale(0.98); }
+
+  .option.selected{
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .check{
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: #fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
+  }
+
+  .option.selected .check{
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.05);
+  }
+
+  .check svg{
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transform: scale(.5);
+    transition: opacity .15s ease, transform .15s ease;
+  }
+
+  .option.selected .check svg{
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .option-label{
+    font-size: 15.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .done-wrap{
+    padding-top: 22px;
+    transition: opacity .3s ease, max-height .5s ease;
+    overflow: hidden;
+  }
+
+  .done-wrap.collapsed{
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+  }
+
+  .btn{
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 17px 0;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    cursor: pointer;
+    letter-spacing: .01em;
+    transition: background .2s ease, transform .15s ease, box-shadow .2s ease;
+    box-shadow: 0 10px 24px -12px var(--accent);
+  }
+
+  .btn:disabled{
+    background: #c7cede;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .btn:active:not(:disabled){
+    transform: scale(0.98);
+  }
+
+  /* Result card */
+  #resultCard{
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height .55s ease, opacity .45s ease;
+  }
+
+  #resultCard.revealed{
+    max-height: 900px;
+    opacity: 1;
+  }
+
+  .result-inner{
+    background: var(--card);
+    border-radius: 22px;
+    padding: 30px 24px 26px;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .moon-badge{
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: var(--accent);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin: 0 auto 16px;
+    box-shadow: 0 10px 22px -10px var(--accent);
+  }
+
+  .moon-badge svg{ width: 28px; height: 28px; }
+
+  .result-title{
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
+    margin: 0 0 16px;
+  }
+
+  .divider{
+    height: 1px;
+    background: var(--border);
+    margin: 0 0 16px;
+  }
+
+  .result-sub{
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 4px;
+  }
+
+  .result-amount{
+    font-size: 34px;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 2px 0 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .result-note{
+    font-size: 13.5px;
+    color: var(--muted);
+    margin: 0 0 22px;
+  }
+
+  /* Theme switcher */
+  .theme-switcher{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-top: 26px;
+    padding-top: 6px;
+  }
+
+  .theme-dot{
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    opacity: 0.28;
+    background: rgba(140,140,150,0.5);
+    position: relative;
+    transition: opacity .2s ease, transform .2s ease;
+    padding: 0;
+  }
+
+  .theme-dot::after{
+    content:"";
+    position:absolute;
+    inset: 1.5px;
+    border-radius: 50%;
+    background: var(--dot-color);
+    opacity: 0.55;
+  }
+
+  .theme-dot:hover{ opacity: 0.5; }
+
+  .theme-dot.active{
+    opacity: 0.6;
+    transform: scale(1.25);
+  }
+
+  .theme-dot.active::after{
+    opacity: 0.85;
+  }
+
+  @media (min-width: 480px){
+    .screen{ max-width: 480px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="screen" id="screen">
+
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <span class="brand-name">SleepScience</span>
+  </div>
+
+  <h1>Check Your Sleep Symptoms</h1>
+  <p class="subtitle">Select any symptoms you experience regularly.</p>
+
+  <div class="content-area">
+
+    <div id="symptomsList">
+      <label class="option" data-value="falling-asleep">
+        <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="option-label">Trouble falling asleep</span>
+      </label>
+
+      <label class="option" data-value="waking-up">
+        <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="option-label">Waking up</span>
+      </label>
+
+      <label class="option" data-value="anxiety-night">
+        <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="option-label">Anxiety at night</span>
+      </label>
+
+      <label class="option" data-value="waking-early">
+        <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="option-label">Waking up too early</span>
+      </label>
+
+      <label class="option" data-value="restless-sleep">
+        <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="option-label">Restless sleep</span>
+      </label>
+
+      <label class="option" data-value="tired-after-sleep">
+        <span class="check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="option-label">Feeling tired after sleep</span>
+      </label>
+    </div>
+
+    <div class="done-wrap" id="doneWrap">
+      <button class="btn" id="doneBtn" disabled>Done</button>
+    </div>
+
+    <div id="resultCard">
+      <div class="result-inner">
+        <div class="moon-badge">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="#fff"/>
+            <path d="M18 3l.6 1.6L20.2 5.2 18.6 5.8 18 7.4l-.6-1.6L15.8 5.2l1.6-.6.6-1.6z" fill="#fff"/>
+          </svg>
+        </div>
+        <h2 class="result-title">You may qualify for a sleep study</h2>
+        <div class="divider"></div>
+        <p class="result-sub">Participants may receive</p>
+        <p class="result-amount">Up to $1,500</p>
+        <p class="result-note">for time and travel.</p>
+        <button class="btn" id="qualifyBtn">See if You Qualify</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="theme-switcher" id="themeSwitcher"></div>
+
+</div>
+
+<canvas id="confettiCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:999;"></canvas>
+
+<script>
+  const options = document.querySelectorAll('.option');
+  const doneBtn = document.getElementById('doneBtn');
+  const doneWrap = document.getElementById('doneWrap');
+  const symptomsList = document.getElementById('symptomsList');
+  const resultCard = document.getElementById('resultCard');
+
+  let selectedCount = 0;
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => {
+      opt.classList.toggle('selected');
+      selectedCount = document.querySelectorAll('.option.selected').length;
+      doneBtn.disabled = selectedCount === 0;
+    });
+  });
+
+  doneBtn.addEventListener('click', () => {
+    symptomsList.classList.add('collapsed');
+    doneWrap.classList.add('collapsed');
+    resultCard.classList.add('revealed');
+  });
+
+  document.getElementById('qualifyBtn').addEventListener('click', () => {
+    launchConfetti();
+  });
+
+  // ---- Confetti ----
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const ctx = confettiCanvas.getContext('2d');
+  let confettiPieces = [];
+  let confettiRunning = false;
+  let confettiAnimationId = null;
+
+  function resizeCanvas(){
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  const confettiColors = ['#1d4ed8', '#f59e0b', '#ef4444', '#10b981', '#a855f7', '#0ea5e9', '#ec4899'];
+
+  function createConfettiPiece(){
+    return {
+      x: Math.random() * confettiCanvas.width,
+      y: -20 - Math.random() * confettiCanvas.height * 0.3,
+      w: 6 + Math.random() * 6,
+      h: 8 + Math.random() * 8,
+      color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+      speedY: 2 + Math.random() * 3,
+      speedX: (Math.random() - 0.5) * 2,
+      rotation: Math.random() * 360,
+      rotationSpeed: (Math.random() - 0.5) * 10,
+      shape: Math.random() > 0.5 ? 'rect' : 'circle'
+    };
+  }
+
+  function launchConfetti(){
+    confettiPieces = [];
+    const count = 140;
+    for(let i = 0; i < count; i++){
+      const p = createConfettiPiece();
+      // stagger initial vertical positions so it doesn't all start at once
+      p.y = -20 - Math.random() * 300;
+      confettiPieces.push(p);
+    }
+
+    if(!confettiRunning){
+      confettiRunning = true;
+      let elapsed = 0;
+      const duration = 3200; // ms of active falling before fade out
+      const startTime = performance.now();
+
+      function animate(now){
+        const dt = now - startTime;
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        let anyVisible = false;
+
+        confettiPieces.forEach(p => {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          p.rotation += p.rotationSpeed;
+
+          if(p.y < confettiCanvas.height + 30){
+            anyVisible = true;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          if(p.shape === 'rect'){
+            ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.w/2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        if(anyVisible && dt < duration + 4000){
+          confettiAnimationId = requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiRunning = false;
+        }
+      }
+
+      confettiAnimationId = requestAnimationFrame(animate);
+    }
+  }
+
+  // ---- Theme switcher ----
+  const themes = [
+    { name: 'Ocean Blue',   accent: '#1d4ed8', dark: '#17399e', soft: '#e7edfb', card: '#eef1fb', border: '#c9d5f2' },
+    { name: 'Midnight Teal',accent: '#0f766e', dark: '#0b5850', soft: '#e3f4f1', card: '#e9f6f4', border: '#bfe6e0' },
+    { name: 'Plum',         accent: '#6d28d9', dark: '#551fac', soft: '#efe8fc', card: '#f1ecfb', border: '#dccdf5' },
+    { name: 'Slate',        accent: '#334155', dark: '#1e293b', soft: '#eaedf1', card: '#eef1f4', border: '#cbd3dc' },
+    { name: 'Rose',         accent: '#be123c', dark: '#93102f', soft: '#fbe7ec', card: '#fbeaee', border: '#f2c6d1' },
+    { name: 'Forest',       accent: '#166534', dark: '#0f4d26', soft: '#e6f3ea', card: '#eaf5ee', border: '#bfe0cb' },
+  ];
+
+  const switcher = document.getElementById('themeSwitcher');
+  const root = document.documentElement;
+
+  function applyTheme(theme){
+    root.style.setProperty('--accent', theme.accent);
+    root.style.setProperty('--accent-dark', theme.dark);
+    root.style.setProperty('--accent-soft', theme.soft);
+    root.style.setProperty('--card', theme.card);
+    root.style.setProperty('--border', theme.border);
+  }
+
+  themes.forEach((theme, i) => {
+    const dot = document.createElement('button');
+    dot.className = 'theme-dot' + (i === 0 ? ' active' : '');
+    dot.style.setProperty('--dot-color', theme.accent);
+    dot.setAttribute('aria-label', theme.name);
+    dot.addEventListener('click', () => {
+      applyTheme(theme);
+      document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+    });
+    switcher.appendChild(dot);
+  });
+</script>
+
+</body>
+</html>
